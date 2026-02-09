@@ -1,8 +1,30 @@
+"use client";
+
+import { useEffect, useState } from 'react';
 import { Book } from 'lucide-react';
 import { MangaGrid } from '@/app/components/MangaGrid';
-import { mangas } from '@/data/mangas';
+import { getMangas } from '@/services/manga';
+import { Manga } from '@/data/mangas';
 
 export default function Home() {
+  const [mangas, setMangas] = useState<Manga[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchMangas = async () => {
+      try {
+        const data = await getMangas();
+        setMangas(data);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unknown error');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchMangas();
+  }, []);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950">
       {/* Header */}
@@ -27,11 +49,19 @@ export default function Home() {
             Explora Nuestro Catálogo
           </h2>
           <p className="text-gray-400">
-            {mangas.length} mangas disponibles
+            {loading ? 'Cargando...' : `${mangas.length} mangas disponibles`}
           </p>
         </div>
 
-        <MangaGrid mangas={mangas} />
+        {error ? (
+          <div className="rounded-lg bg-red-900/50 p-4 text-red-200">
+            Error: {error}. Make sure the backend is running at http://localhost:8080.
+          </div>
+        ) : loading ? (
+          <div className="text-white">Cargando mangas...</div>
+        ) : (
+          <MangaGrid mangas={mangas} />
+        )}
       </main>
     </div>
   );
